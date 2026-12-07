@@ -1,0 +1,6 @@
+.env
+.env.local
+*.secret
+*.key
+.DS_Store
+Thumbs.db
