@@ -37,11 +37,18 @@ const server = http.createServer(async (req, res) => {
     delete headers.host;
     if (body.length > 0) headers["content-length"] = String(body.length);
 
-    const upstreamRes = await fetch(`${UPSTREAM}${req.url}`, {
-      method: req.method,
-      headers,
-      body: req.method === "GET" || req.method === "HEAD" ? undefined : body,
-    });
+    let upstreamRes;
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      upstreamRes = await fetch(`${UPSTREAM}${req.url}`, {
+        method: req.method,
+        headers,
+        body: req.method === "GET" || req.method === "HEAD" ? undefined : body,
+      });
+      if (upstreamRes.status < 500 || attempt === 3) break;
+      const errSnippet = (await upstreamRes.text()).slice(0, 120).replace(/\s+/g, " ");
+      console.warn(`[lm-proxy] attempt ${attempt} got ${upstreamRes.status} (${errSnippet}); retrying in 600ms...`);
+      await new Promise((r) => setTimeout(r, 600));
+    }
 
     const outHeaders = {};
     upstreamRes.headers.forEach((v, k) => {
