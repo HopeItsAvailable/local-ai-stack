@@ -18,8 +18,12 @@ const server = http.createServer(async (req, res) => {
         const json = JSON.parse(body.toString("utf8"));
         if (Array.isArray(json.messages)) {
           for (const msg of json.messages) {
-            if (msg && msg.content === null) {
+            if (!msg) continue;
+            if (msg.content === null) {
               msg.content = "";
+            }
+            if (msg.role === "tool" && typeof msg.content === "string" && msg.content.length > 12000) {
+              msg.content = msg.content.slice(0, 12000) + "\n...[truncated by lm-proxy to fit context]";
             }
           }
         }
