@@ -1,12 +1,28 @@
 services:
+  lm-proxy:
+    image: node:20-alpine
+    container_name: open-webui-lm-proxy
+    restart: unless-stopped
+    working_dir: /app
+    command: ["node", "lm-proxy.mjs"]
+    environment:
+      - LM_STUDIO_UPSTREAM=${LM_STUDIO_UPSTREAM:-http://host.docker.internal:1234}
+      - PORT=1235
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./lm-proxy.mjs:/app/lm-proxy.mjs:ro
+
   open-webui:
     image: ghcr.io/open-webui/open-webui:main
     container_name: open-webui
     restart: unless-stopped
+    depends_on:
+      - lm-proxy
     ports:
       - "${OPEN_WEBUI_PORT:-3000}:8080"
     environment:
-      - OPENAI_API_BASE_URL=${LM_STUDIO_BASE_URL:-http://host.docker.internal:1234/v1}
+      - OPENAI_API_BASE_URL=${LM_STUDIO_BASE_URL:-http://lm-proxy:1235/v1}
       - OPENAI_API_KEY=${LM_STUDIO_API_KEY:-lm-studio}
       - ENABLE_OLLAMA_API=false
     extra_hosts:
@@ -34,3 +50,4 @@ services:
 volumes:
   open-webui-data:
     name: open-webui
+    external: true
