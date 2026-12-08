@@ -45,9 +45,8 @@ services:
       - "@modelcontextprotocol/server-filesystem"
       - /workspace
     volumes:
-      - ${DEV_WORKSPACE_DIR:-C:/Users/HaMik/dev}:/workspace
+      - ${DEV_WORKSPACE_DIR:-./workspace}:/workspace
 
 volumes:
   open-webui-data:
     name: open-webui
-    external: true
